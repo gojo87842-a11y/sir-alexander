@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0b0d12">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sir Alexander">
+<title>Sir Alexander</title>
+<style>
+:root {
+  --bg: #0b0d12;
+  --surface: #141821;
+  --surface-2: #1c2230;
+  --line: #2a3142;
+  --text: #eef0f6;
+  --muted: #8d96aa;
+  --gold: #d9b36c;
+  --gold-2: #a9803f;
+  --mine: #2f4b8f;
+  --danger: #e06666;
+  --ok: #54c08a;
+  --radius: 20px;
+  --shadow: 0 10px 30px rgb(0 0 0 / .35);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
+body { font: 16px/1.7 system-ui, -apple-system, "Segoe UI", "Noto Naskh Arabic", Tahoma, sans-serif; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.app {
+  display: flex; flex-direction: column;
+  height: 100vh; height: 100dvh;
+  max-width: 640px; margin: 0 auto;
+  background: radial-gradient(120% 55% at 50% 0, #1a2033 0, var(--bg) 70%);
+}
+
+/* الرأس */
+header { padding: calc(10px + env(safe-area-inset-top)) 14px 10px; border-bottom: 1px solid var(--line); }
+.identity { display: flex; align-items: center; gap: 12px; }
+.avatar { width: 48px; height: 48px; flex: none; border-radius: 50%; box-shadow: 0 0 0 2px var(--gold-2), var(--shadow); }
+.identity h1 { font-size: 1.15rem; line-height: 1.3; direction: ltr; text-align: right; }
+.identity p { font-size: .8rem; color: var(--muted); }
+.identity .grow { flex: 1; min-width: 0; }
+.icon-btn { width: 46px; height: 46px; border-radius: 50%; background: var(--surface-2); font-size: 1.25rem; flex: none; }
+
+.progress { margin-top: 10px; }
+.progress .labels { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); }
+.progress .labels b { color: var(--gold); }
+.track { height: 9px; margin-top: 4px; border-radius: 9px; background: var(--surface-2); overflow: hidden; }
+.fill { height: 100%; width: 0; border-radius: 9px; background: linear-gradient(to left, var(--gold-2), var(--gold)); transition: width .5s ease; }
+
+nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 14px; }
+.btn {
+  min-height: 52px; padding: 8px 16px; border-radius: 16px;
+  background: var(--surface-2); border: 1px solid var(--line);
+  font-weight: 700; box-shadow: var(--shadow);
+}
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn.gold { background: linear-gradient(135deg, var(--gold), var(--gold-2)); color: #1b1406; border: 0; }
+
+/* المحادثة */
+main { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 14px 16px; }
+#chat { display: flex; flex-direction: column; gap: 10px; }
+.msg {
+  max-width: 85%; padding: 10px 15px; border-radius: var(--radius);
+  white-space: pre-wrap; overflow-wrap: anywhere; box-shadow: var(--shadow);
+  animation: pop .28s ease both;
+}
+/* في RTL: رسائلي على اليمين، ورسائله على اليسار */
+.msg.user { align-self: flex-start; background: var(--mine); border-start-start-radius: 6px; }
+.msg.bot { align-self: flex-end; background: var(--surface); border: 1px solid var(--line); border-start-end-radius: 6px; }
+.msg.error { align-self: flex-end; background: #2a171b; border: 1px solid #6d303a; }
+.msg.error button { display: block; margin-top: 8px; min-height: 46px; width: 100%; border-radius: 14px; background: var(--danger); color: #1d0606; font-weight: 700; }
+.typing { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .9rem; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); animation: blink 1.2s infinite; }
+.typing i:nth-of-type(2) { animation-delay: .2s; }
+.typing i:nth-of-type(3) { animation-delay: .4s; }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+@keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; transform: translateY(-3px); } }
+
+/* شريط الكتابة */
+footer { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+footer textarea {
+  flex: 1; min-width: 0; min-height: 50px; max-height: 140px; resize: none;
+  padding: 11px 18px; border-radius: 25px; border: 1px solid var(--line); background: var(--surface);
+}
+textarea:focus, input:focus, select:focus { outline: none; border-color: var(--gold-2); }
+.send { width: 50px; height: 50px; flex: none; border-radius: 50%; background: linear-gradient(135deg, var(--gold), var(--gold-2)); display: grid; place-items: center; }
+.send svg { width: 22px; height: 22px; fill: #1b1406; }
+
+/* النوافذ السفلية */
+dialog {
+  width: 100%; max-width: 640px; max-height: 88dvh; margin: auto auto 0; padding: 0;
+  border: 1px solid var(--line); border-bottom: 0; border-radius: 26px 26px 0 0;
+  background: var(--surface); color: var(--text); box-shadow: 0 -20px 60px rgb(0 0 0 / .6);
+}
+dialog[open] { animation: rise .25s ease; }
+dialog::backdrop { background: rgb(0 0 0 / .65); }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+.sheet { padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; }
+.sheet h2 { font-size: 1.15rem; }
+.sheet h3 { font-size: .95rem; color: var(--gold); margin-top: 6px; }
+.note { font-size: .85rem; color: var(--muted); }
+label { font-size: .85rem; color: var(--muted); display: block; }
+.field { width: 100%; min-height: 50px; padding: 8px 14px; margin-top: 4px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.card { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: var(--surface-2); border: 1px solid var(--line); }
+.card.penalty { border-color: #7a3a42; background: #271a21; }
+.card .check { width: 46px; height: 46px; flex: none; border-radius: 50%; border: 2px solid var(--muted); font-size: 1.3rem; font-weight: 900; color: #06140d; }
+.card.done .check { background: var(--ok); border-color: var(--ok); }
+.card.done .title { text-decoration: line-through; color: var(--muted); }
+.card .info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.card small { display: block; color: var(--muted); }
+.card small.late { color: var(--danger); }
+.card .remove { min-width: 44px; min-height: 44px; color: var(--danger); }
+.empty { text-align: center; color: var(--muted); padding: 18px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="identity">
+      <svg class="avatar" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="32" fill="#1c2230"/>
+        <path d="M32 13 17 50h7l3-8h10l3 8h7L32 13Zm-3 23 3-9 3 9h-6Z" fill="#d9b36c"/>
+        <path d="M22 54h20" stroke="#a9803f" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div class="grow">
+        <h1>Sir Alexander</h1>
+        <p id="status">مراقب التزامك الأسبوعي</p>
+      </div>
+      <button class="icon-btn" id="fullscreenBtn" aria-label="ملء الشاشة">⛶</button>
+      <button class="icon-btn" id="settingsBtn" aria-label="الإعدادات">⚙</button>
+    </div>
+    <div class="progress">
+      <div class="labels"><span id="progressText"></span><b id="progressPct">0%</b></div>
+      <div class="track" role="progressbar" id="progressBar" aria-valuemin="0" aria-valuemax="100"><div class="fill" id="progressFill"></div></div>
+    </div>
+  </header>
+
+  <nav>
+    <button class="btn gold" id="tasksBtn">📋 مهام الأسبوع</button>
+    <button class="btn" id="reviewBtn">⚖️ مراجعة السبت</button>
+  </nav>
+
+  <main id="scroller"><div id="chat" aria-live="polite"></div></main>
+
+  <footer>
+    <textarea id="input" rows="1" placeholder="قدّم تقريرك..." aria-label="رسالتك"></textarea>
+    <button class="send" id="sendBtn" aria-label="إرسال">
+      <svg viewBox="0 0 24 24"><path d="M21 3 3 10.5l7 2.5 2.5 7L21 3Z"/></svg>
+    </button>
+  </footer>
+</div>
+
+<dialog id="tasksDialog">
+  <div class="sheet">
+    <div class="sheet-head"><h2 id="tasksTitle">مهام الأسبوع</h2><button class="icon-btn" data-close aria-label="إغلاق">✕</button></div>
+    <form id="taskForm" class="sheet" style="padding:0">
+      <label>المهمة<input class="field" id="taskTitle" required maxlength="140" placeholder="مثال: إنهاء تقرير المشروع" autocomplete="off"></label>
+      <div class="row">
+        <label>يوم التسليم<select class="field" id="taskDay"></select></label>
+        <label>الساعة (اختياري)<input class="field" type="time" id="taskTime"></label>
+      </div>
+      <button class="btn gold">+ سجّل المهمة</button>
+    </form>
+    <p class="note">لا تأجيل ولا حذف. الحذف متاح 10 دقائق فقط لتصحيح خطأ الكتابة.</p>
+    <div id="taskList" class="sheet" style="padding:0"></div>
+  </div>
+</dialog>
+
+<dialog id="settingsDialog">
+  <div class="sheet">
+    <div class="sheet-head"><h2>الإعدادات</h2><button class="icon-btn" data-close aria-label="إغلاق">✕</button></div>
+    <label>مفتاح Gemini API<input class="field" type="password" id="apiKey" dir="ltr" autocomplete="off" spellcheck="false" placeholder="ألصق المفتاح هنا"></label>
+    <button class="btn gold" id="saveKey">احفظ المفتاح</button>
+    <p class="note">يُحفظ المفتاح في هذا الهاتف فقط، ويُرسل إلى Google وحدها. لا تستعمل التطبيق على هاتف ليس لك.</p>
+    <h3>سجل العقوبات</h3>
+    <div id="penaltyLog" class="sheet" style="padding:0"></div>
+    <button class="btn" id="wipeBtn">🗑 مسح كل البيانات</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+
+/* ========== الثوابت ========== */
+const MODEL = "gemini-flash-lite-latest";
+const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+const STORE = "sirAlexander.v1";
+const KEY_STORE = "sirAlexander.key";
+const DAYS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const REVIEW_HOUR = 17;           // مساء السبت
+const UNDO_MS = 10 * 60 * 1000;   // مهلة حذف الخطأ
+const HISTORY_LIMIT = 16;
+
+const $ = (id) => document.getElementById(id);
+
+/* ========== التاريخ (الأسبوع يبدأ الأحد) ========== */
+const pad = (n) => String(n).padStart(2, "0");
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseIso = (s) => new Date(`${s}T00:00:00`);
+const addDays = (s, n) => { const d = parseIso(s); d.setDate(d.getDate() + n); return iso(d); };
+const weekStart = (date = new Date()) => addDays(iso(date), -date.getDay());
+
+/* ========== التخزين ========== */
+const storage = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { localStorage.setItem(key, value); return true; } catch { return false; } },
+  remove(key) { try { localStorage.removeItem(key); } catch { /* غير متاح */ } },
+};
+
+const emptyState = () => ({ weeks: {}, messages: [], penalties: [], prompted: {} });
+
+function loadState() {
+  try { return { ...emptyState(), ...JSON.parse(storage.get(STORE) || "{}") }; }
+  catch { return emptyState(); }
+}
+
+let state = loadState();
+let apiKey = storage.get(KEY_STORE) || "";
+let busy = false;
+let storageWarned = false;
+
+function save() {
+  state.messages = state.messages.slice(-200);
+  if (!storage.set(STORE, JSON.stringify(state)) && !storageWarned) {
+    storageWarned = true;
+    showError("تعذّر الحفظ في هذا المتصفح. افتح التطبيق في Chrome أو Safari خارج التصفح الخفي.");
+  }
+}
+
+/* ========== المهام ========== */
+const week = (id) => (state.weeks[id] ??= { tasks: [], reviewed: false });
+
+/** الأسبوع النشط: بعد مراجعة السبت ننتقل إلى الأسبوع التالي */
+function activeWeekId() {
+  const id = weekStart();
+  return week(id).reviewed ? addDays(id, 7) : id;
+}
+
+const stats = (tasks) => {
+  const done = tasks.filter((t) => t.done).length;
+  return { total: tasks.length, done, left: tasks.length - done, rate: tasks.length ? Math.round((done / tasks.length) * 100) : 0 };
+};
+
+const dueText = (t) => `${DAYS[parseIso(t.due).getDay()]} ${parseIso(t.due).getDate()}/${parseIso(t.due).getMonth() + 1}${t.time ? ` - ${t.time}` : ""}`;
+const deadline = (t) => new Date(`${t.due}T${t.time || "23:59"}:00`).getTime();
+const isLate = (t) => (t.done ? t.doneAt : Date.now()) > deadline(t);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function addTask({ title, due, time = "", penalty = false }, weekId = activeWeekId()) {
+  title = String(title || "").trim().slice(0, 140);
+  if (!title) return false;
+  const end = addDays(weekId, 6);
+  const earliest = iso(new Date()) > weekId ? iso(new Date()) : weekId;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(due) || due < earliest || due > end) due = end;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) time = "";
+  const { tasks } = week(weekId);
+  if (tasks.some((t) => t.title === title && t.due === due)) return false;
+  tasks.push({ id: newId(), title, due, time, penalty, done: false, doneAt: null, createdAt: Date.now() });
+  return true;
+}
+
+function setDone(taskId, done) {
+  const task = week(activeWeekId()).tasks.find((t) => t.id === taskId);
+  if (!task || task.done === done) return false;
+  task.done = done;
+  task.doneAt = done ? Date.now() : null;
+  return true;
+}
+
+/* ========== المراجعة والعقوبات ========== */
+function buildPenalties(tasks, targetWeek) {
+  const { rate } = stats(tasks);
+  const missed = tasks.filter((t) => !t.done);
+  if (!missed.length) return [];
+  const start = iso(new Date()) > targetWeek ? iso(new Date()) : targetWeek;
+  const due = (n) => { const d = addDays(start, n); const end = addDays(targetWeek, 6); return d > end ? end : d; };
+  const base = (title) => title.replace(/^(تعويض إلزامي: )+/, "");
+  const REASON = "اكتب سبب التقصير وخطة منعه في ثلاثة أسطر";
+  const FOCUS = "ساعتان من العمل العميق: الهاتف في غرفة أخرى";
+  // مهام العقوبة العامة لا تُضاعف بصيغة «تعويض»
+  const list = missed.map((t) => base(t.title))
+    .filter((title) => title !== REASON && title !== FOCUS)
+    .slice(0, 3)
+    .map((title) => ({ title: `تعويض إلزامي: ${title}`, due: due(1) }));
+  const failed = (title) => missed.some((t) => base(t.title) === title);
+  if (rate < 80 || failed(REASON)) list.push({ title: REASON, due: due(0) });
+  if (rate < 50 || failed(FOCUS)) list.push({ title: FOCUS, due: due(2) });
+  return list;
+}
+
+/** تُنهي أسبوعًا رسميًا وتعيد نص التقرير */
+function closeWeek(weekId) {
+  const w = week(weekId);
+  const s = stats(w.tasks);
+  const target = weekId < weekStart() ? weekStart() : addDays(weekId, 7);
+  const penalties = buildPenalties(w.tasks, target);
+  w.reviewed = true;
+  penalties.forEach((p) => addTask({ ...p, penalty: true }, target));
+  if (penalties.length) state.penalties.push({ week: weekId, rate: s.rate, items: penalties });
+  return reportText(weekId, w.tasks, "⚖️ الحكم الرسمي") +
+    (penalties.length
+      ? `\n\nالعقوبات المفروضة:\n${penalties.map((p) => `⛓ ${p.title} (${DAYS[parseIso(p.due).getDay()]})`).join("\n")}`
+      : "\n\nلا عقوبات. أنجزت ما التزمت به. كرّرها.");
+}
+
+function reportText(weekId, tasks, heading) {
+  const s = stats(tasks);
+  const late = tasks.filter((t) => t.done && isLate(t)).length;
+  const missed = tasks.filter((t) => !t.done);
+  return `${heading} (أسبوع ${weekId})\nالمنجز: ${s.done} من ${s.total}\nالمتبقي: ${s.left}\nالنسبة: ${s.rate}%` +
+    (late ? `\nأُنجز متأخرًا: ${late}` : "") +
+    (missed.length ? `\n\nلم تنجز:\n${missed.map((t) => `✗ ${t.title}`).join("\n")}` : "");
+}
+
+async function review() {
+  if (busy) return;
+  const id = weekStart();
+  const now = new Date();
+  const w = week(id);
+
+  if (w.reviewed) return say("راجعنا هذا الأسبوع وانتهى الأمر. انظر إلى الأسبوع القادم ونفّذ.");
+  if (!w.tasks.length) return say("لا توجد مهام لأراجعها. من لا يلتزم بشيء لا ينجز شيئًا. سجّل مهامك الآن.");
+
+  const official = now.getDay() === 6 && now.getHours() >= REVIEW_HOUR;
+  if (!official) {
+    say(reportText(id, w.tasks, "📊 تقرير مؤقت") + "\n\nالحكم الرسمي والعقوبات مساء السبت. ما زال أمامك وقت، فلا تضيّعه.");
+  } else {
+    if (!confirm("المراجعة الرسمية تُغلق الأسبوع نهائيًا. هل أشّرت كل ما أنجزته؟")) return;
+    say(closeWeek(id));
+  }
+  if (apiKey) await askAI(official ? "علّق بصرامة على نتيجة مراجعة السبت الرسمية أعلاه." : "علّق بصرامة على التقرير المؤقت أعلاه وحدّد ما يجب فعله الآن.", false);
+}
+
+/* ========== الذكاء الاصطناعي ========== */
+const SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    reply: { type: "STRING" },
+    add: {
+      type: "ARRAY",
+      items: { type: "OBJECT", properties: { title: { type: "STRING" }, due: { type: "STRING" }, time: { type: "STRING" } }, required: ["title", "due"] },
+    },
+    done: { type: "ARRAY", items: { type: "STRING" } },
+    undo: { type: "ARRAY", items: { type: "STRING" } },
+  },
+  required: ["reply"],
+};
+
+function systemPrompt(instruction) {
+  const id = activeWeekId();
+  const now = new Date();
+  const tasks = week(id).tasks.map(({ id: tid, title, due, time, done, penalty }) => ({ id: tid, title, due, time, done, penalty }));
+  const days = DAYS.map((name, i) => `${name}=${addDays(id, i)}`).join("، ");
+  return `أنت Sir Alexander، مراقب التزام أسبوعي جاد وصارم ومباشر، بلا مجاملة. تتكلم العربية الفصحى المبسطة بجمل قصيرة (من جملتين إلى خمس)، دون Markdown.
+ترفض الأعذار والتأجيل وتواجه المستخدم بالتزامه وتطالبه بخطوة محددة الآن. صرامتك على السلوك لا على الشخص: لا إهانة ولا تحقير.
+استثناء: إن ذكر مرضًا أو ظرفًا خطيرًا أو ضيقًا نفسيًا، فاترك الصرامة وتحدّث بلطف وجدية وانصحه بطلب المساعدة المناسبة.
+لا تقترح عقوبات تمس الأكل أو النوم أو الصحة أو المال. العقوبات يفرضها التطبيق وحده.
+
+الآن: ${DAYS[now.getDay()]} ${iso(now)} ${pad(now.getHours())}:${pad(now.getMinutes())}
+تواريخ الأسبوع النشط: ${days}
+مهام الأسبوع النشط: ${JSON.stringify(tasks)}
+
+أعد JSON وفق المخطط:
+- reply: ردك.
+- add: مهام جديدة طلب المستخدم تسجيلها (due بصيغة YYYY-MM-DD و time بصيغة HH:MM أو فارغ). إن لم يذكر موعدًا فاسأله ولا تضفها.
+- done: معرفات المهام التي صرّح أنه أنجزها فعلًا (لا ما ينوي إنجازه). إن كان غير واضح فاسأله.
+- undo: معرفات المهام التي صرّح أنه أشّرها خطأ.
+لا تحذف مهمة ولا تغيّر موعدها أبدًا.${instruction ? `\n\nالمطلوب الآن: ${instruction}` : ""}`;
+}
+
+function history() {
+  const turns = [];
+  for (const m of state.messages.slice(-HISTORY_LIMIT)) {
+    const role = m.role === "user" ? "user" : "model";
+    const last = turns.at(-1);
+    if (last?.role === role) last.parts[0].text += `\n\n${m.text}`;
+    else turns.push({ role, parts: [{ text: m.text }] });
+  }
+  if (turns[0]?.role !== "user") turns.unshift({ role: "user", parts: [{ text: "ابدأ." }] });
+  if (turns.at(-1).role !== "user") turns.push({ role: "user", parts: [{ text: "تابع." }] });
+  return turns;
+}
+
+class AppError extends Error {}
+
+async function callGemini(instruction) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
+  try {
+    const res = await fetch(ENDPOINT, {
+      method: "POST",
+      signal: controller.signal,
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt(instruction) }] },
+        contents: history(),
+        generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, temperature: 0.6 },
+      }),
+    });
+    if (!res.ok) {
+      if ([400, 401, 403].includes(res.status)) throw new AppError("رفضت Google الطلب. تحقق من المفتاح في الإعدادات ⚙");
+      if (res.status === 429) throw new AppError("بلغت حدّ الاستعمال. انتظر قليلًا ثم أعد المحاولة.");
+      throw new AppError("خدمة Gemini غير متاحة الآن.");
+    }
+    const data = await res.json();
+    const raw = (data.candidates?.[0]?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("");
+    const out = JSON.parse(raw.replace(/^\s*```(?:json)?|```\s*$/g, ""));
+    if (typeof out.reply !== "string" || !out.reply.trim()) throw new AppError("وصل رد غير صالح.");
+    return out;
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    if (err instanceof SyntaxError) throw new AppError("وصل رد غير صالح.");
+    throw new AppError("تعذّر الاتصال. تحقق من الإنترنت.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const clean = (text) => text.replace(/\*\*|__|`|^#{1,6}\s*/gm, "").trim();
+
+/** allowActions=false عند التعليق على المراجعة: كلام فقط */
+async function askAI(instruction = "", allowActions = true) {
+  if (busy) return;
+  setBusy(true);
+  $("chat").querySelectorAll(".error").forEach((el) => el.remove());
+  const typing = bubble("bot typing");
+  typing.append("يكتب الآن", document.createElement("i"), document.createElement("i"), document.createElement("i"));
+  scrollDown();
+  try {
+    const out = await callGemini(instruction);
+    typing.remove();
+    let added = 0, completed = 0;
+    if (allowActions) {
+      for (const t of Array.isArray(out.add) ? out.add : []) if (t && addTask(t)) added++;
+      for (const id of Array.isArray(out.done) ? out.done : []) if (setDone(id, true)) completed++;
+      for (const id of Array.isArray(out.undo) ? out.undo : []) setDone(id, false);
+    }
+    const s = stats(week(activeWeekId()).tasks);
+    const summary = [added && `✚ سُجّلت مهام: ${added}`, completed && `✓ أُنجزت: ${completed} | المتبقي: ${s.left} | النسبة: ${s.rate}%`].filter(Boolean).join("\n");
+    say(clean(out.reply) + (summary ? `\n\n${summary}` : ""));
+  } catch (err) {
+    typing.remove();
+    showError(err instanceof AppError ? err.message : "حدث خلل. أعد المحاولة.", () => askAI(instruction, allowActions));
+  } finally {
+    setBusy(false);
+  }
+}
+
+/* ========== الواجهة ========== */
+function el(tag, className = "", text = "") {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+function bubble(type, text = "") {
+  const node = el("div", `msg ${type}`, text);
+  node.dir = "auto";
+  if (type.includes("typing")) node.dir = "rtl";
+  $("chat").append(node);
+  return node;
+}
+
+const scrollDown = () => requestAnimationFrame(() => $("scroller").scrollTo({ top: $("scroller").scrollHeight, behavior: "smooth" }));
+
+function say(text, role = "bot") {
+  state.messages.push({ role, text });
+  save();
+  bubble(role, text).dir = "rtl";
+  scrollDown();
+  render();
+}
+
+function showError(message, retry) {
+  const node = bubble("error", `⚠️ ${message}`);
+  if (retry) {
+    const button = el("button", "", "إعادة المحاولة");
+    button.onclick = () => { node.remove(); retry(); };
+    node.append(button);
+  }
+  scrollDown();
+}
+
+function setBusy(value) {
+  busy = value;
+  for (const id of ["sendBtn", "reviewBtn"]) $(id).disabled = value;
+}
+
+function render() {
+  const id = activeWeekId();
+  const s = stats(week(id).tasks);
+  $("progressText").textContent = s.total ? `المنجز ${s.done} · المتبقي ${s.left}` : "لا توجد مهام مسجلة";
+  $("progressPct").textContent = `${s.rate}%`;
+  $("progressFill").style.width = `${s.rate}%`;
+  $("progressBar").setAttribute("aria-valuenow", s.rate);
+  $("status").textContent = id > weekStart() ? "الأسبوع القادم بانتظارك" : "مراقب التزامك الأسبوعي";
+  if ($("tasksDialog").open) renderTasks();
+}
+
+function taskCard(task) {
+  const late = isLate(task);
+  const card = el("div", `card${task.done ? " done" : ""}${task.penalty ? " penalty" : ""}`);
+
+  const check = el("button", "check", task.done ? "✓" : "");
+  check.type = "button";
+  check.setAttribute("aria-label", task.done ? "إلغاء الإنجاز" : "تأشير كمنجزة");
+  check.onclick = () => {
+    setDone(task.id, !task.done);
+    save();
+    render();
+  };
+
+  const info = el("div", "info");
+  info.append(
+    el("div", "title", `${task.penalty ? "⛓ " : ""}${task.title}`),
+    el("small", late ? "late" : "", `${dueText(task)}${late ? (task.done ? " · أُنجزت متأخرة" : " · فات الموعد") : ""}`),
+  );
+  card.append(check, info);
+
+  if (!task.penalty && !task.done && Date.now() - task.createdAt < UNDO_MS) {
+    const remove = el("button", "remove", "حذف");
+    remove.type = "button";
+    remove.onclick = () => {
+      const w = week(activeWeekId());
+      w.tasks = w.tasks.filter((t) => t.id !== task.id);
+      save();
+      render();
+    };
+    card.append(remove);
+  }
+  return card;
+}
+
+function renderTasks() {
+  const id = activeWeekId();
+  const tasks = [...week(id).tasks].sort((a, b) => deadline(a) - deadline(b));
+  $("tasksTitle").textContent = id > weekStart() ? "مهام الأسبوع القادم" : "مهام الأسبوع";
+  $("taskList").replaceChildren(...(tasks.length ? tasks.map(taskCard) : [el("p", "empty", "القائمة فارغة. التزم بشيء.")]));
+}
+
+function openTasks() {
+  const id = activeWeekId();
+  const today = iso(new Date());
+  const options = DAYS.map((name, i) => ({ name, date: addDays(id, i) }))
+    .filter((d) => d.date >= today)
+    .map((d) => new Option(`${d.name} ${parseIso(d.date).getDate()}/${parseIso(d.date).getMonth() + 1}`, d.date));
+  $("taskDay").replaceChildren(...options);
+  $("tasksDialog").showModal();
+  renderTasks();
+}
+
+function openSettings() {
+  $("apiKey").value = apiKey;
+  const log = [...state.penalties].reverse().map((p) => {
+    const card = el("div", "card penalty");
+    const info = el("div", "info");
+    info.append(el("div", "", `أسبوع ${p.week} · ${p.rate}%`), ...p.items.map((i) => el("small", "", `⛓ ${i.title}`)));
+    card.append(info);
+    return card;
+  });
+  $("penaltyLog").replaceChildren(...(log.length ? log : [el("p", "empty", "لا عقوبات بعد.")]));
+  $("settingsDialog").showModal();
+}
+
+/* ========== الإرسال ========== */
+const input = $("input");
+
+function autosize() {
+  input.style.height = "auto";
+  input.style.height = `${input.scrollHeight + 2}px`;
+}
+
+async function send() {
+  const text = input.value.trim();
+  if (!text || busy) return;
+  input.value = "";
+  autosize();
+  say(text, "user");
+  if (apiKey) return askAI();
+  say("لا أستطيع الرد دون مفتاح Gemini. أضفه من الإعدادات ⚙. وحتى ذلك الحين سجّل مهامك وأشّر المنجز من زر «مهام الأسبوع».");
+}
+
+/* ========== الجدول الأسبوعي ========== */
+/** يُستدعى عند فتح التطبيق والعودة إليه: لا يوجد خادم ليرسل إشعارات */
+function checkSchedule() {
+  const current = weekStart();
+  const now = new Date();
+
+  // أسابيع مضت دون مراجعة: تُغلق الآن
+  Object.keys(state.weeks)
+    .filter((id) => id < current && !state.weeks[id].reviewed && state.weeks[id].tasks.length)
+    .sort()
+    .forEach((id) => say(`غبت عن مراجعة السبت. لن يمرّ ذلك.\n\n${closeWeek(id)}`));
+
+  const id = activeWeekId();
+  const once = (key, text) => {
+    if (state.prompted[key]) return;
+    state.prompted[key] = true;
+    say(text);
+  };
+
+  if (!week(id).tasks.some((t) => !t.penalty)) {
+    once(`plan-${id}`, `${now.getDay() === 0 ? "صباح الأحد. " : ""}أريد مهام ${id > current ? "الأسبوع القادم" : "هذا الأسبوع"} بمواعيدها. الآن. اكتبها هنا أو سجّلها من زر «مهام الأسبوع».`);
+  }
+  if (now.getDay() === 6 && now.getHours() >= REVIEW_HOUR && !week(current).reviewed && week(current).tasks.length) {
+    once(`review-${current}`, "مساء السبت. حان الحساب. أشّر ما أنجزته فعلًا، ثم اضغط «مراجعة السبت».");
+  }
+  render();
+}
+
+/* ========== تثبيت كتطبيق ========== */
+function setupInstall() {
+  const canvas = el("canvas");
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#141821";
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillStyle = "#d9b36c";
+  ctx.font = "bold 320px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("A", 256, 276);
+  const png = canvas.toDataURL("image/png");
+
+  const link = (rel, href) => document.head.append(Object.assign(el("link"), { rel, href }));
+  link("apple-touch-icon", png);
+  link("icon", png);
+
+  if (location.protocol.startsWith("http")) {
+    const url = location.href.split("#")[0];
+    const manifest = {
+      name: "Sir Alexander", short_name: "Sir Alexander", lang: "ar", dir: "rtl",
+      start_url: url, scope: new URL(".", url).href, display: "standalone",
+      background_color: "#0b0d12", theme_color: "#0b0d12",
+      icons: [{ src: png, sizes: "512x512", type: "image/png" }],
+    };
+    link("manifest", `data:application/manifest+json,${encodeURIComponent(JSON.stringify(manifest))}`);
+  }
+}
+
+/* ========== الأحداث ========== */
+$("sendBtn").onclick = send;
+input.addEventListener("input", autosize);
+input.addEventListener("keydown", (e) => {
+  // في الحاسوب Enter يرسل، وفي الهاتف ينزل سطرًا
+  if (e.key === "Enter" && !e.shiftKey && matchMedia("(pointer: fine)").matches) {
+    e.preventDefault();
+    send();
+  }
+});
+$("tasksBtn").onclick = openTasks;
+$("reviewBtn").onclick = review;
+$("settingsBtn").onclick = openSettings;
+
+$("taskForm").onsubmit = (e) => {
+  e.preventDefault();
+  const added = addTask({ title: $("taskTitle").value, due: $("taskDay").value, time: $("taskTime").value });
+  if (!added) return alert("هذه المهمة مسجلة في اليوم نفسه، أو أن عنوانها فارغ.");
+  $("taskTitle").value = $("taskTime").value = "";
+  save();
+  render();
+};
+
+$("saveKey").onclick = () => {
+  apiKey = $("apiKey").value.trim();
+  const saved = apiKey ? storage.set(KEY_STORE, apiKey) : (storage.remove(KEY_STORE), true);
+  $("settingsDialog").close();
+  say(!saved ? "تعذّر حفظ المفتاح. سيبقى حتى تغلق الصفحة." : apiKey ? "استلمت المفتاح. الآن لا عذر لك." : "حُذف المفتاح.");
+};
+
+$("wipeBtn").onclick = () => {
+  if (!confirm("سيُمسح كل شيء: المهام والمحادثة والعقوبات والمفتاح. متأكد؟")) return;
+  storage.remove(STORE);
+  storage.remove(KEY_STORE);
+  location.reload();
+};
+
+document.querySelectorAll("dialog").forEach((dialog) => {
+  dialog.addEventListener("click", (e) => {
+    if (e.target === dialog || e.target.closest("[data-close]")) dialog.close();
+  });
+});
+
+const root = document.documentElement;
+$("fullscreenBtn").hidden = !root.requestFullscreen || matchMedia("(display-mode: standalone)").matches;
+$("fullscreenBtn").onclick = () =>
+  (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch(() => {});
+
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !busy) checkSchedule(); });
+
+/* ========== البدء ========== */
+setupInstall();
+state.messages.forEach((m) => { bubble(m.role, m.text).dir = "rtl"; });
+checkSchedule();
+scrollDown();
+</script>
+</body>
+</html>
